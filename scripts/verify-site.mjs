@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile, access, readdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
+import { formats } from '../src/formats.ts';
 
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
 const editablePages = (await readdir(new URL('../src/content/pages/', import.meta.url))).filter(file => file.endsWith('.json')).map(file => file.slice(0, -5)).sort();
@@ -97,6 +98,14 @@ for (const slug of ['news-typography', 'studio-notes', 'a-short-update']) {
 }
 assert.match(await readFile(join(dist, 'blog/second-post/index.html'), 'utf8'), /data-rigel-text="author"[^>]*>Alex<\/span>/);
 const post = await readFile(join(dist, 'preview/blog/index.html'), 'utf8');
+assert.deepEqual(manifest.preview.formats, formats);
+assert.equal(manifest.collections.find(collection => collection.name === 'blog').fields.find(field => field.key === 'date')?.group, 'page');
+const publicDate = typography.match(/<time\b([^>]*)>([^<]*)<\/time>/);
+assert.ok(publicDate, 'Article date uses a time element');
+assert.match(publicDate[1], /\bdatetime="2026-10-21"/);
+assert.match(publicDate[1], /\bdata-rigel-format="articleDate"/);
+assert.equal(publicDate[2], 'October 21, 2026');
+assert.match(post, /<time\b(?=[^>]*data-rigel-text="date")(?=[^>]*data-rigel-format="articleDate")(?![^>]*\bdatetime=)[^>]*><\/time>/);
 for (const key of ['title', 'date', 'author']) assert.ok(post.includes(`data-rigel-text="${key}"`));
 assert.ok(post.includes('data-rigel-richtext="$body"'));
 const contact = await readFile(join(dist, 'contact/index.html'), 'utf8');

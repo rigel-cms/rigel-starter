@@ -17,6 +17,8 @@ try {
   for (const type of types) {
     assert.ok(!type.fields.some(field => field.key === "category"), "Category belongs to the template, not editable content");
     const first = newDocumentFromTemplate(manifest.schema, type.name, "New example", "new-example");
+    assert.equal(type.fields.find(field => field.key === "readingMinutes" && field.type === "number")?.group, "page");
+    first.readingMinutes = 5;
     const second = newDocumentFromTemplate(manifest.schema, type.name, "Second example", "second-example");
     assert.equal(first.title, "New example");
     assert.equal(first._type, type.name);
@@ -35,6 +37,7 @@ try {
     const mapping = manifest.preview.documents[type.name];
     assert.equal(mapping.template, `/preview/documents/${type.name}/`);
     const templateHtml = await readFile(`dist${mapping.template}index.html`, "utf8");
+    assert.match(templateHtml, /<span\b(?=[^>]*data-rigel-doc="\$document")(?=[^>]*data-rigel-text="readingMinutes")(?=[^>]*data-rigel-format="minutes(?:Fr)?")[^>]*><\/span>/);
     assert.ok(templateHtml.includes('data-rigel-each="sections" data-rigel-doc="$document"'));
     const allowedSections = type.fields.find(field => field.key === "sections").items.map(item => item.name).sort();
     assert.deepEqual([...templateHtml.matchAll(/data-rigel-item-template="([^"]+)"/g)].map(match => match[1]).sort(), allowedSections);
@@ -65,6 +68,7 @@ try {
     if (data.draft) { await assert.rejects(readFile(`dist${path}index.html`), { code: "ENOENT" }); continue; }
     const html = await readFile(`dist${path}index.html`, "utf8");
     assert.ok(html.includes(`data-rigel-doc="${data._id}"`), "New pages render through the native host route");
+    assert.equal(html.match(/<span\b[^>]*data-rigel-text="readingMinutes"[^>]*>([^<]*)<\/span>/)?.[1], data.readingMinutes === 5 ? "5 minutes" : "");
     assert.doesNotMatch(html, /<html\b[^>]*data-theme=/);
     assert.match(html, /<meta name="color-scheme" content="light"\s*\/?>/);
     for (const section of data.sections) assert.ok(html.includes(`data-rigel-key="${section._key}"`));

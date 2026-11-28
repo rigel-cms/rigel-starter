@@ -63,6 +63,7 @@ const schema = defineSchema({
       fields: [
         { ...titleField, label: "Page name" },
         { key: "draft", label: "Draft", type: "boolean" },
+        { key: "readingMinutes", label: "Reading time (minutes)", type: "number", group: "page" },
         { key: "metaTitle", label: "SEO title", type: "string" },
         { key: "description", label: "SEO description", type: "text" },
         {

@@ -3,21 +3,35 @@ import Base from "../layouts/Base.astro";
 import Icon from "./Icon.astro";
 import { getDocument } from "virtual:rigel-content";
 import { renderArticle } from "@rigel-cms/rigel/article";
+import { formatValue } from "@rigel-cms/rigel/content";
+import { formats } from "../formats";
 const { data, collection, body, locale = "en" } = Astro.props;
-const authorNames = (Array.isArray(data.author) ? data.author : [data.author]).filter(Boolean).map((id: string) => {
+const dateFormat = locale === "fr" ? "articleDateFr" : "articleDate";
+const dateText = formatValue(data.date, formats[dateFormat]);
+const authorNames: string[] = (Array.isArray(data.author) ? data.author : [data.author]).filter(Boolean).map((id: string) => {
   const author = getDocument(id);
   return author?.type === "author" ? String(author.data.name) : id;
-}).join(", ");
+});
+const article = body && !data.draft && !data.noindex && {
+  "@context": "https://schema.org",
+  "@type": collection === "blog" ? "BlogPosting" : collection === "news" ? "NewsArticle" : "Article",
+  headline: data.title,
+  author: authorNames.length ? authorNames.map(name => ({ name })) : undefined,
+  datePublished: data.date || undefined,
+  inLanguage: locale,
+  mainEntityOfPage: Astro.site ? new URL(Astro.url.pathname, Astro.site).href : undefined,
+};
 ---
-<Base {locale} title={data.metaTitle?.trim() || data.title} description={data.description?.trim() || undefined} ogImage={data.ogImage?.trim() || undefined} noindex={data.noindex === true}>
+<Base {locale} article={!!body} title={data.metaTitle?.trim() || data.title} description={data.description?.trim() || undefined} ogImage={data.ogImage?.trim() || undefined} noindex={data.noindex === true}>
   <article class="wrap article section">
   <p><a class="text-link" href={collection.startsWith("articles-") ? `/${locale}/studio/` : `/${collection}/`}><Icon name="arrowLeft" /> {collection.startsWith("articles-") ? (locale === "fr" ? "Le studio" : "The studio") : collection === "blog" ? "Journal" : "News"}</a></p>
   <p class="muted">
-    <span data-rigel-text="date">{data.date}</span> · <span data-rigel-text="author">{authorNames}</span>
+    <time datetime={dateText ? data.date : undefined} data-rigel-text="date" data-rigel-format={dateFormat}>{dateText}</time> · <span data-rigel-text="author">{authorNames.join(", ")}</span>
   </p>
   <h1 data-rigel-text="title">{data.title}</h1>
   <div data-rigel-richtext="$body" set:html={body ? renderArticle(body) : ""}></div>
   </article>
+  {article && <script type="application/ld+json" is:inline set:html={JSON.stringify(article).replaceAll("<", "\\u003c")} />}
 </Base>
 
 <style>

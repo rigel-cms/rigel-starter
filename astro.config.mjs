@@ -1,7 +1,9 @@
 import { defineConfig } from "astro/config";
+import searchIndex from "./scripts/search-index.mjs";
 
 import { rigel } from "@rigel-cms/rigel";
 import schema from "./src/content/schema";
+import { formats } from "./src/formats";
 import { multilingual } from "./src/multilang.mjs";
 
 const backend = process.env.RIGEL_BACKEND ?? (process.env.RIGEL_GITHUB_REPO ? "github" : "local");
@@ -9,14 +11,16 @@ if (!["local", "github", "demo"].includes(backend)) throw new Error("RIGEL_BACKE
 
 const postFields = [
   { key: "title", label: "Article title", type: "string" },
-  { key: "date", label: "Date", type: "date" },
-  { key: "author", label: "Author", type: "reference", to: "author" },
+  { key: "date", label: "Date", type: "date", group: "page" },
+  { key: "author", label: "Author", type: "reference", to: "author", group: "page" },
   { key: "draft", label: "Draft", type: "boolean" },
 ];
 
 export default defineConfig({
+  site: process.env.SITE_URL || undefined,
   vite: { server: { watch: { ignored: ["**/_temp/**"] } } },
   integrations: [
+    searchIndex,
     rigel({
       ...(multilingual ? { contentLocales: { defaultLocale: "en", locales: [{ code: "en", label: "English" }, { code: "fr", label: "Français" }] } } : {}),
       // Remove unused languages to keep the CMS browser bundle small. English is always included.
@@ -50,6 +54,7 @@ export default defineConfig({
         { kind: "link", target: { kind: "document", type: "demo", id: "demo:fields" }, label: "Demo", icon: "squares-four" },
       ],
       preview: {
+        formats,
         documents: {
           page: { url: "/{slug}/", index: "/", template: "/preview/documents/page/" },
           legalPage: { url: "/legal/{slug}/", template: "/preview/documents/legalPage/" },

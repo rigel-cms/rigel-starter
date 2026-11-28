@@ -8,8 +8,12 @@ import "../styles/site.css";
 const links = [["/about/", "Studio"], ["/services/", "Services"], ["/blog/", "Journal"], ["/news/", "News"], ["/rigel/", "CMS Studio"], ["/contact/", "Get in touch"]];
 const settings = getDocument("settings:site")!;
 const { title = String(settings.data.siteName), description = String(settings.data.metaDescription), ogImage, noindex, locale = "en" } = Astro.props;
-const imageUrl = typeof ogImage === "string" && ogImage.trim() ? new URL(ogImage.trim(), Astro.site ?? Astro.url) : undefined;
+const origin = Astro.site ?? (import.meta.env.DEV ? Astro.url : undefined);
+const imageUrl = typeof ogImage === "string" && ogImage.trim() && URL.canParse(ogImage.trim(), origin) ? new URL(ogImage.trim(), origin) : undefined;
 const socialImage = imageUrl && ["https:", "http:"].includes(imageUrl.protocol) ? imageUrl.href : undefined;
+const hidden = noindex === true || /^\/(preview|demo)(\/|$)/.test(Astro.url.pathname);
+const canonical = Astro.site && !hidden ? new URL(Astro.url.pathname, Astro.site).href : undefined;
+const pageTitle = `${title} | ${String(settings.data.siteName)}`;
 ---
 
 <html lang={locale}>
@@ -17,14 +21,18 @@ const socialImage = imageUrl && ["https:", "http:"].includes(imageUrl.protocol) 
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content={description} />
-    {noindex === true && <meta name="robots" content="noindex" />}
+    {hidden && <meta name="robots" content="noindex" />}
+    {canonical && <><link rel="canonical" href={canonical} /><meta property="og:url" content={canonical} /></>}
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content={Astro.props.article ? "article" : "website"} />
     {socialImage && <>
       <meta property="og:image" content={socialImage} />
       <meta name="twitter:card" content="summary_large_image" />
       <meta name="twitter:image" content={socialImage} />
     </>}
     <meta name="color-scheme" content="light" />
-    <title>{title} | {String(settings.data.siteName)}</title>
+    <title>{pageTitle}</title>
     <link rel="icon" href={logo} type="image/png" />
   </head>
   <body>

@@ -45,17 +45,24 @@ Run `RIGEL_CONTENT_MULTILANG=true pnpm test` for production route and content ch
 
 Core pages remain uncategorized. Legal is a native `DocumentDef.category` template, not an editable category field. Visit `/legal/example/`; its copy is a layout specimen, not a ready-to-use legal policy.
 
-Appearance is a per-page property, not a category or route prefix. The native **Dark theme** switch in page properties changes the layout's color tokens; pages without it remain light. `/perspective/` is an ordinary Core page with this property enabled.
+With multilingual content enabled, Legal examples are available under `/en/legal/example/` and `/fr/legal/example/`. Each template declares its own allowed sections and creation defaults. Newly saved Legal pages use the legal route prefix; Core pages keep ordinary routes. Editor and website mappings are in `astro.config.mjs`. Restart the local development server after schema changes so its manifest and write routes use the new definitions.
 
-With multilingual content enabled, Legal examples are available under `/en/legal/example/` and `/fr/legal/example/`. Each template declares its own allowed sections and creation defaults. Newly saved Legal pages use the legal route prefix; Core pages keep ordinary routes regardless of theme. Editor and website mappings are in `astro.config.mjs`. Restart the local development server after schema changes so its manifest and write routes use the new definitions.
+## Try the editor
 
-The starter uses Rigel CMS 1.6.1. Pages starts with All pages; select Core or Legal to narrow the list. New pages can preview before Save using their assigned template. Inline editing starts with Properties closed; opening it shows the Page tab. Switch to Content for fields.
+1. In `/rigel/`, open **Pages → Home → Properties → Content**. Under **Structure**, copy **Hero · A brighter perspective.** Open **About** in the same editor tab. In its **Content → Structure** list, select the introduction and paste below it. The copy is independent of Home.
+2. Remove the pasted Hero, then choose **Restore** where it was. Restore keeps its edits and position; try it before saving, leaving About, or changing the section order again.
+3. Still on About, open **Page** and enter `5` for **Reading time (minutes)**. The preview shows “5 minutes.” Use **Revert Reading time (minutes)** to undo just that field. Under **SEO**, try a different SEO title without renaming the page. Choose **Save** only if you want to keep the edits; otherwise leave and choose **Discard changes**.
+4. Open a **Blog** article and change **Page → Date**. The canvas shows a written-out date; the saved value stays in `YYYY-MM-DD` format. The page and article formats are declared in `src/formats.ts`.
 
 [Editing and recovery](https://rigelcms.dev/docs/editing/) covers keyboard shortcuts, browser draft backups and GitHub revision history. [Media](https://rigelcms.dev/docs/media/) covers batch uploads, image processing and saved-content usage checks.
 
 ## Search indexing
 
-Rigel's SEO tab includes **No index (noindex)**, off by default. Saving `noindex: true` makes the shared page/article layout emit `<meta name="robots" content="noindex">`, including localized routes. Missing or false values leave indexing unchanged. This is separate from Draft: published pages remain accessible by URL and links remain followable. Rebuild and deploy saved changes to update production metadata. Search engines need to crawl the page to read the directive; do not block it in `robots.txt`. This starter does not generate a sitemap; exclude flagged URLs if you add one.
+The **No index (noindex)** switch in the SEO tab leaves a published page accessible but asks search engines to keep it out of results. It applies to pages and articles in every language. Rebuild after saving. Search engines need to crawl the page to read the directive, so don't block that URL in `robots.txt`.
+
+Set `SITE_URL` to your public origin at build time (for example, `SITE_URL=https://your-domain.com pnpm build`). The build adds a canonical URL to each indexable page and lists those URLs in `/sitemap.xml`. `/robots.txt` points to the sitemap. Drafts, noindex pages, the CMS and preview templates stay out. Without `SITE_URL`, the starter omits canonicals and both discovery files rather than publishing localhost URLs.
+
+Pages include Open Graph titles and descriptions for link previews. Published, indexable articles also include JSON-LD with their headline, byline and publication date when available.
 
 Run `node tests/seo-output.mjs` for the production regression across page types, blog/news and localized articles. It builds temporary content fixtures and removes them in `finally`; run it separately from browser suites. With a local development server running, use `RIGEL_URL=http://localhost:4321/rigel/ pnpm test:browser seo` to check the switch, explicit Save, public metadata and reload roundtrip.
 
