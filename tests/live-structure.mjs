@@ -86,10 +86,10 @@ export async function checkLiveStructure({ cdp, evaluate, waitFor, url }) {
         const selector = type.name === 'logoStrip' ? `img[data-rigel-doc="${target}"]` : `h2[data-rigel-doc="${target}"]`;
         await waitFor(`${canvas}.querySelector('[data-rigel-key="${section}"]').querySelector('${selector}') !== null`, `${type.name}: selecting shared content binds its preview`);
       }
-      await evaluate(`[...document.querySelectorAll('[aria-label="Remove ${type.title}"]')].at(-1).click()`);
+      await click(`[data-section-key="${section}"] [aria-label^="Remove "]`);
       await waitFor(`!${canvas}.querySelector('[data-rigel-key="${section}"]')`, `${type.name}: unsaved removal is instant`);
     }
-    await click('[aria-label="Duplicate Story"]');
+    await click('[data-section-key="kaboutstory"] [aria-label^="Duplicate "]');
     await waitFor(`${canvas}.querySelectorAll('[data-rigel-section="story"]').length === 2`, 'Section duplication appears immediately');
     assert.equal(await evaluate(`${canvas} === window.liveDocument && ${canvas}.querySelector('h1') === window.liveIntro`), true, 'Same iframe document and untouched section elements survive');
     assert.equal(await readFile(file, 'utf8'), original, 'All changes stay in memory before explicit Save');

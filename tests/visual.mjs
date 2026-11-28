@@ -244,7 +244,7 @@ try {
   assert.deepEqual(await evaluate(`[...${frame}.contentDocument.querySelectorAll('[data-rigel-doc="page:home"][data-rigel-section]')].map(el => el.getAttribute('data-rigel-key'))`), [
     "khomehero", "khomeintro", "khomelogos", "khomework", "khomeservices", "khomejournal", "khomecta",
   ]);
-  await evaluate("document.querySelector('.section-drag[aria-label=\"Reorder Text block\"]').focus()");
+  await evaluate("document.querySelector('[data-section-key=khomeintro] .section-drag').focus()");
   await cdp('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowUp', code: 'ArrowUp', windowsVirtualKeyCode: 38 });
   await cdp('Input.dispatchKeyEvent', { type: 'keyUp', key: 'ArrowUp', code: 'ArrowUp' });
   await waitFor(`${frame}.contentDocument.querySelector('[data-rigel-each="sections"]').children[0].getAttribute('data-rigel-key') === 'khomeintro'`, "reorder applies to the real page");
